@@ -584,8 +584,10 @@ BetRecord BotEngine::rollOnce(const BotConfig &cfg)
         return {};
     }
 
-    if (m_stats.bets == 0)
+    if (!m_simBalanceInitialized) {
         m_stats.reset(cfg.startBalance);
+        m_simBalanceInitialized = true;
+    }
 
     if (!isDiceOrLimbo(cfg.game)) {
         // Stake's other games in simulation: played like a live bet (the result arrives
@@ -866,8 +868,10 @@ void BotEngine::start()
             return;
         }
 
-        if (m_stats.bets == 0)
+        if (!m_simBalanceInitialized) {
             m_stats.reset(m_config.startBalance);
+            m_simBalanceInitialized = true;
+        }
     }
 
     // Script mode (Lua / JavaScript) is self-contained: nothing from the Manual / Auto Bet tabs is used
@@ -1011,7 +1015,8 @@ void BotEngine::start()
 // strategy behaves the same in simulation and live mode). Returns that balance.
 double BotEngine::resetStatsFromScript()
 {
-    m_stats.reset(m_stats.balance);
+    m_stats.reset(m_stats.balance); // everything but the balance
+    m_simBalanceInitialized = true; // keep it: later starts / bets must not re-seed it
     m_runStartProfit = 0.0;
     m_runStartBets = 0;
     emit statsReset();

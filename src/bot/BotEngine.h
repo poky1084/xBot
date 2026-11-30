@@ -84,6 +84,10 @@ public:
     }
 
     const SessionStats &stats() const { return m_stats; }
+    // True once the simulation balance was set (first bet or Session reset). From then on it
+    // is never re-seeded from the start balance, even when the session has 0 bets again
+    // (after resetstats()).
+    bool simBalanceInitialized() const { return m_simBalanceInitialized; }
 
     bool isRunning() const { return m_running; }
 
@@ -130,9 +134,12 @@ public:
     void runScriptCommand(const QString &code, ScriptLanguage language);
 
     // Clears the session and restores the starting balance.
+    // This is the ONLY thing that (re)initialises the simulation balance: the Session reset
+    // button and a live <-> simulation switch. resetstats() from a script keeps the balance.
     void resetSession(double initialBalance)
     {
         m_stats.reset(initialBalance);
+        m_simBalanceInitialized = true;
         clearSimulatedGames();
         m_runStartProfit = 0.0; // the run's profit is measured from the fresh session
         m_runStartBets = 0;
@@ -284,6 +291,7 @@ private:
     double m_runStartProfit = 0.0;
     qint64 m_runStartBets = 0;    // session bet count when the run started ("Number of bets")
     SessionStats m_stats;
+    bool m_simBalanceInitialized = false; // simulation balance already seeded from the start balance
     IDiceProvider *m_provider = nullptr;
     QTimer m_timer;
     double m_nextBetSize = 1.0;

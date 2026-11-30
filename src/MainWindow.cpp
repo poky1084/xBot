@@ -720,6 +720,9 @@ MainWindow::MainWindow(int slot, bool freshWebSession, QWidget *parent)
     });
     // resetstats() / resetseed() called from a Lua / JavaScript strategy
     connect(m_engine, &BotEngine::statsReset, this, [this] {
+        // Same as the Session reset button, except that the balance is kept.
+        m_model->clear();
+        m_fairPanel->refresh();
         refreshAfterStatsReset();
         onLogMessage(tr("Session statistics reset by script"), false);
     });
@@ -4390,8 +4393,8 @@ double MainWindow::displayBalance() const
     const SessionStats &s = m_engine->stats();
     if (m_engine->liveMode())
         return s.balance;
-    // While a run is active the session is initialised (resetstats() can leave it at 0 bets).
-    return (s.bets > 0 || m_engine->isRunning()) ? s.balance : m_startBalance;
+    // Once the simulation balance is initialised it is kept, also at 0 bets after resetstats().
+    return (m_engine->simBalanceInitialized() || s.bets > 0 || m_engine->isRunning()) ? s.balance : m_startBalance;
 }
 
 bool MainWindow::switchCasinoFromScript(const QString &casino, QString &error)
